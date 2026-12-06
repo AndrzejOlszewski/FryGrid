@@ -1,33 +1,56 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FryGrid</title>
+  <meta charset="UTF-8">
+  <title>FryGrid</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0080ff; color: #0f172a; padding: 30px; max-width: 1100px; margin: auto; }
+    .bar { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+    input, select, button { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: white; }
+    button { background: #ea580c; color: white; border: none; font-weight: 600; cursor: pointer; }
+    button:hover { background: #c2410c; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+    .day { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; min-height: 220px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .day h4 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; color: #00ff08; }
+    .card { background: #fff7ed; border-left: 4px solid #ea580c; padding: 8px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
+  </style>
 </head>
-<body style="font-family: sans-serif; padding: 20px;">
-    <h2>FryGrid: Todays Shifts</h2>
+<body>
 
-    <input id="nameInput" placeholder="Staff name (e.g. Sam)">
-    <input id="timeInput" placeholder="Shift (e.g. 5pm-10pm)">
-    <button onclick="addShift()">Add Shift</button>
+  <h2>🍟 FryGrid</h2>
 
-    <ul id="shiftlist"></ul>
+  <div class="bar">
+    <input id="name" placeholder="Staff name...">
+    <select id="day"></select>
+    <select id="start"></select>
+    <select id="end"></select>
+    <button onclick="add()">+ Add Shift</button>
+  </div>
 
-    <script>
-        function addShift() {
-            const name = document.getElementById('nameInput').value;
-            const time = document.getElementById('timeInput').value;
+  <div class="grid" id="grid"></div>
 
-            if (!name || !time) return;
-            
-            const li = document.createElement('li');
-            li.textContent = `${name} - ${time}`;
-            document.getElementById('shiftList').appendChild(li);
+  <script>
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    days.forEach(d => {
+      day.innerHTML += `<option>${d}</option>`;
+      grid.innerHTML += `<div class="day" id="${d}"><h4>${d}</h4></div>`;
+    });
 
-            document.getElementById('nameInput').value = '';
-            document.getElementById('timeInput').value = '';
-        }
-    </script>
+    // Generate full 24-hour 30-min times (00:00 to 23:30)
+    for (let m = 0; m < 1440; m += 30) {
+      let hh = String(Math.floor(m / 60)).padStart(2, '0');
+      let mm = String(m % 60).padStart(2, '0');
+      start.innerHTML += `<option>${hh}:${mm}</option>`;
+      end.innerHTML += `<option>${hh}:${mm}</option>`;
+    }
+
+    function add() {
+      if (!name.value) return;
+      document.getElementById(day.value).innerHTML += 
+        `<div class="card" onclick="this.remove()" title="Click to delete"><b>${name.value}</b><br>${start.value} – ${end.value}</div>`;
+      name.value = '';
+    }
+  </script>
+
 </body>
 </html>
