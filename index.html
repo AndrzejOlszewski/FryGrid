@@ -3,9 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>FryGrid</title>
 </head>
-<body>
-    
+<body style="font-family: sans-serif; padding: 20px;">
+    <h2>FryGrid: Todays Shifts</h2>
+
+    <input id="nameInput" placeholder="Staff name (e.g. Sam)">
+    <input id="timeInput" placeholder="Shift (e.g. 5pm-10pm)">
+    <button onclick="addShift()">Add Shift</button>
+
+    <ul id="shiftlist"></ul>
+
+    <script>
+        function addShift() {
+            const name = document.getElementById('nameInput').value;
+            const time = document.getElementById('timeInput').value;
+
+            if (!name || !time) return;
+            
+            const li = document.createElement('li');
+            li.textContent = `${name} - ${time}`;
+            document.getElementById('shiftList').appendChild(li);
+
+            document.getElementById('nameInput').value = '';
+            document.getElementById('timeInput').value = '';
+        }
+    </script>
 </body>
 </html>
