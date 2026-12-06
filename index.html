@@ -2,54 +2,166 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>FryGrid</title>
+  <title>FriesGrid</title>
+  <script>
+    // Load Supabase library safely without URL shortening
+    const s = document.createElement('script');
+    s.src = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    document.head.appendChild(s);
+  </script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0080ff; color: #0f172a; padding: 30px; max-width: 1100px; margin: auto; }
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; padding: 30px; max-width: 1100px; margin: auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .box { max-width: 340px; margin: 60px auto; background: white; padding: 28px; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
     .bar { display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
-    input, select, button { padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: white; }
+    input, select, button { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: white; }
     button { background: #ea580c; color: white; border: none; font-weight: 600; cursor: pointer; }
     button:hover { background: #c2410c; }
+    .sec { background: #e2e8f0; color: #0f172a; }
+    .link { text-align: center; font-size: 13px; color: #64748b; cursor: pointer; text-decoration: underline; margin-top: 4px; }
     .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
-    .day { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; min-height: 220px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-    .day h4 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; color: #00ff08; }
-    .card { background: #fff7ed; border-left: 4px solid #ea580c; padding: 8px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; cursor: pointer; }
+    .day { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; min-height: 220px; }
+    .day h4 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; color: #64748b; }
+    .card { background: #fff7ed; border-left: 4px solid #ea580c; padding: 8px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
   </style>
 </head>
 <body>
 
-  <h2>🍟 FryGrid</h2>
-
-  <div class="bar">
-    <input id="name" placeholder="Staff name...">
-    <select id="day"></select>
-    <select id="start"></select>
-    <select id="end"></select>
-    <button onclick="add()">+ Add Shift</button>
+  <!-- NORMAL SIGN IN / SIGN UP BOX -->
+  <div id="authBox" class="box">
+    <h2 id="authTitle" style="margin:0">🍟 Sign In to FriesGrid</h2>
+    <input id="email" type="email" placeholder="Email address...">
+    <input id="password" type="password" placeholder="Password (min 6 characters)...">
+    <button id="authBtn" onclick="handleAuth()">Sign In</button>
+    <div id="toggleText" class="link" onclick="toggleMode()">Don't have an account? Sign up</div>
   </div>
 
-  <div class="grid" id="grid"></div>
+  <!-- ROTA APP SCREEN -->
+  <div id="appBox" style="display:none;">
+    <div class="top">
+      <h2>🍟 FriesGrid <span id="roleBadge" style="font-size:13px; color:#ea580c;"></span></h2>
+      <button class="sec" onclick="signOut()">Log Out</button>
+    </div>
+
+    <div id="managerBar" class="bar" style="display:none;">
+      <input id="staffName" placeholder="Staff name...">
+      <select id="daySelect"></select>
+      <select id="startSelect"></select>
+      <select id="endSelect"></select>
+      <button onclick="addShift()">+ Add Shift</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
 
   <script>
+    const SUPABASE_URL = 'https://' + 'vvqtltrlpwifwelobqnn.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_meCcQlDM2GbD2oAhvQ19Gg_n9LSycMC';
+
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    let db = null;
+    let isSignUp = false;
+    let isManager = false;
+
     days.forEach(d => {
-      day.innerHTML += `<option>${d}</option>`;
-      grid.innerHTML += `<div class="day" id="${d}"><h4>${d}</h4></div>`;
+      document.getElementById('daySelect').innerHTML += `<option value="${d}">${d}</option>`;
+      document.getElementById('grid').innerHTML += `<div class="day" id="${d}"><h4>${d}</h4></div>`;
     });
 
-    // Generate full 24-hour 30-min times (00:00 to 23:30)
     for (let m = 0; m < 1440; m += 30) {
       let hh = String(Math.floor(m / 60)).padStart(2, '0');
       let mm = String(m % 60).padStart(2, '0');
-      start.innerHTML += `<option>${hh}:${mm}</option>`;
-      end.innerHTML += `<option>${hh}:${mm}</option>`;
+      document.getElementById('startSelect').innerHTML += `<option>${hh}:${mm}</option>`;
+      document.getElementById('endSelect').innerHTML += `<option>${hh}:${mm}</option>`;
     }
 
-    function add() {
-      if (!name.value) return;
-      document.getElementById(day.value).innerHTML += 
-        `<div class="card" onclick="this.remove()" title="Click to delete"><b>${name.value}</b><br>${start.value} – ${end.value}</div>`;
-      name.value = '';
+    function getDB() {
+      if (!db && window.supabase) {
+        db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      }
+      return db;
     }
+
+    function toggleMode() {
+      isSignUp = !isSignUp;
+      document.getElementById('authTitle').textContent = isSignUp ? '🍟 Create Account' : '🍟 Sign In to FriesGrid';
+      document.getElementById('authBtn').textContent = isSignUp ? 'Sign Up' : 'Sign In';
+      document.getElementById('toggleText').textContent = isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up";
+    }
+
+    async function handleAuth() {
+      const client = getDB();
+      if (!client) return alert('Still loading Supabase—wait 1 second and click again!');
+
+      const emailVal = document.getElementById('email').value.trim();
+      const passVal = document.getElementById('password').value;
+      if (!emailVal || !passVal) return alert('Enter both email and password!');
+
+      if (isSignUp) {
+        const { data, error } = await client.auth.signUp({ email: emailVal, password: passVal });
+        if (error) return alert(error.message);
+        if (data.user) {
+          await client.from('profiles').insert({ id: data.user.id, email: emailVal, role: 'employee' });
+          if (data.session) return loadApp(data.user);
+          alert('Account created! Now sign in.');
+          toggleMode();
+        }
+      } else {
+        const { data, error } = await client.auth.signInWithPassword({ email: emailVal, password: passVal });
+        if (error) return alert(error.message);
+        loadApp(data.user);
+      }
+    }
+
+    async function signOut() {
+      await getDB().auth.signOut();
+      location.reload();
+    }
+
+    async function loadApp(user) {
+      document.getElementById('authBox').style.display = 'none';
+      document.getElementById('appBox').style.display = 'block';
+
+      const { data: profile } = await getDB().from('profiles').select('role').eq('id', user.id).maybeSingle();
+      isManager = profile?.role === 'manager';
+
+      document.getElementById('roleBadge').textContent = isManager ? '(Manager)' : '(Employee View)';
+      document.getElementById('managerBar').style.display = isManager ? 'flex' : 'none';
+      loadShifts();
+    }
+
+    async function loadShifts() {
+      days.forEach(d => document.getElementById(d).innerHTML = `<h4>${d}</h4>`);
+      const { data: shifts } = await getDB().from('shifts').select('*');
+      (shifts || []).forEach(s => {
+        const del = isManager ? `onclick="deleteShift(${s.id})" style="cursor:pointer" title="Click to delete"` : '';
+        document.getElementById(s.day).innerHTML += 
+          `<div class="card" ${del}><b>${s.staff_name}</b><br>${s.start_time} – ${s.end_time}</div>`;
+      });
+    }
+
+    async function addShift() {
+      const nameInput = document.getElementById('staffName');
+      if (!nameInput.value.trim()) return alert('Enter a staff name!');
+      await getDB().from('shifts').insert({
+        staff_name: nameInput.value,
+        day: document.getElementById('daySelect').value,
+        start_time: document.getElementById('startSelect').value,
+        end_time: document.getElementById('endSelect').value
+      });
+      nameInput.value = '';
+      loadShifts();
+    }
+
+    async function deleteShift(id) {
+      await getDB().from('shifts').delete().eq('id', id);
+      loadShifts();
+    }
+
+    window.addEventListener('load', () => {
+      const client = getDB();
+      if (client) client.auth.getUser().then(({ data }) => { if (data.user) loadApp(data.user); });
+    });
   </script>
 
 </body>
